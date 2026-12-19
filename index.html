@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Quiz app</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 34rem; margin: 3rem auto; padding: 0 1rem; }
+    .bar { height: 8px; background: #e5e7eb; border-radius: 4px; overflow: hidden; }
+    .bar > div { height: 100%; width: 100%; background: #2563eb; transition: width 1s linear; }
+    .opt { display: block; width: 100%; margin: .5rem 0; padding: .8rem; text-align: left; font-size: 1rem; cursor: pointer;
+      border: 2px solid #cbd5e1; border-radius: 8px; background: #fff; }
+    .opt.right { border-color: #16a34a; background: #dcfce7; }
+    .opt.wrong { border-color: #dc2626; background: #fee2e2; }
+    .next { padding: .7rem 1.4rem; font-size: 1rem; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <h1>JavaScript quiz</h1>
+  <div id="app"></div>
+
+  <script>
+    const SECONDS = 15; // time allowed per question
+    const QUESTIONS = [
+      { q: 'Which keyword declares a block-scoped variable that can be reassigned?', a: ['var', 'let', 'const', 'static'], c: 1 },
+      { q: 'What does "===" check?', a: ['Value only', 'Type only', 'Value and type', 'Reference only'], c: 2 },
+      { q: 'Which method adds an item to the end of an array?', a: ['push()', 'pop()', 'shift()', 'unshift()'], c: 0 },
+      { q: 'What is the result of typeof null?', a: ['"null"', '"undefined"', '"object"', '"number"'], c: 2 },
+      { q: 'Which method converts a JSON string to an object?', a: ['JSON.stringify', 'JSON.parse', 'JSON.object', 'JSON.decode'], c: 1 },
+    ];
+
+    const app = document.getElementById('app');
+    let index = 0, score = 0, left = SECONDS, timer = null, answered = false;
+
+    function start() { index = 0; score = 0; showQuestion(); }
+
+    function showQuestion() {
+      answered = false;
+      left = SECONDS;
+      const item = QUESTIONS[index];
+      app.innerHTML = '<p>Question ' + (index + 1) + ' of ' + QUESTIONS.length + ' &middot; Score ' + score + '</p>' +
+        '<div class="bar"><div id="fill"></div></div><h2></h2><div id="opts"></div><p id="msg"></p>';
+      app.querySelector('h2').textContent = item.q;
+      item.a.forEach((text, i) => {
+        const b = document.createElement('button');
+        b.className = 'opt';
+        b.textContent = text;
+        b.onclick = () => choose(i);
+        document.getElementById('opts').appendChild(b);
+      });
+      clearInterval(timer);
+      timer = setInterval(() => {
+        left--;
+        document.getElementById('fill').style.width = (left / SECONDS * 100) + '%';
+        if (left <= 0) choose(-1); // time ran out
+      }, 1000);
+    }
+
+    function choose(i) {
+      if (answered) return;
+      answered = true;
+      clearInterval(timer);
+      const item = QUESTIONS[index];
+      const buttons = document.querySelectorAll('.opt');
+      buttons.forEach((b, n) => { b.disabled = true; if (n === item.c) b.classList.add('right'); });
+      if (i === item.c) score++;
+      else if (i >= 0) buttons[i].classList.add('wrong');
+      document.getElementById('msg').textContent = i === item.c ? 'Correct!' : (i < 0 ? "Time's up!" : 'Not quite.');
+      const next = document.createElement('button');
+      next.className = 'next';
+      next.textContent = index + 1 < QUESTIONS.length ? 'Next' : 'See result';
+      next.onclick = () => { index++; index < QUESTIONS.length ? showQuestion() : finish(); };
+      app.appendChild(next);
+    }
+
+    function finish() {
+      app.innerHTML = '<h2>Finished!</h2><p>You scored <strong>' + score + ' / ' + QUESTIONS.length + '</strong> (' +
+        Math.round(score / QUESTIONS.length * 100) + '%).</p><button class="next" id="again">Play again</button>';
+      document.getElementById('again').onclick = start;
+    }
+
+    start();
+  </script>
+</body>
+</html>
